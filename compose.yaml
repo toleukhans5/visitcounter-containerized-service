@@ -48,7 +48,7 @@ services:
     deploy:
       resources: { limits: { cpus: "0.5", memory: 192M } }
 
-  # ---- Бақылану (профиль): docker compose --profile observability up ----
+  # ---- Бақылану (профиль) ----
   prometheus:
     profiles: [observability]
     image: prom/prometheus:v3.0.1
@@ -57,8 +57,17 @@ services:
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
     networks: [backend]
     user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp:uid=65534,gid=65534,mode=1777
+      - /prometheus:uid=65534,gid=65534,mode=0750
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
 
   grafana:
     profiles: [observability]
@@ -72,8 +81,19 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
     networks: [frontend, backend]
+    user: "472:472"
+    read_only: true
+    tmpfs:
+      - /tmp:uid=472,gid=472,mode=1777
+      - /var/lib/grafana:uid=472,gid=472,mode=0750
+      - /var/log/grafana:uid=472,gid=472,mode=0750
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
 
 networks:
   frontend: {}

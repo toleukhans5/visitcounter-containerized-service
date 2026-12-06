@@ -8,24 +8,32 @@
 2) Жинау: көп кезеңді, минималды база, нұсқалар бекітілген
   app/Dockerfile: FROM саны = 2 (көп кезеңді)
   [OK]   :latest жоқ
-visitcounter/proxy:1.0.0 28.4MB
 visitcounter/cache:1.0.0 68.4MB
+visitcounter/proxy:1.0.0 28.4MB
 visitcounter/app:1.0.0 15.6MB
 3) Құқықтар: root емес, capabilities тасталған
   [OK]   /visitcounter-app-1 USER=65532:65532
   [OK]   /visitcounter-app-1 cap_drop=ALL
   [OK]   /visitcounter-cache-1 USER=redis
   [OK]   /visitcounter-cache-1 cap_drop=ALL
+  [OK]   /visitcounter-grafana-1 USER=472:472
+  [OK]   /visitcounter-grafana-1 cap_drop=ALL
+  [OK]   /visitcounter-prometheus-1 USER=65534:65534
+  [OK]   /visitcounter-prometheus-1 cap_drop=ALL
   [OK]   /visitcounter-proxy-1 USER=10101
   [OK]   /visitcounter-proxy-1 cap_drop=ALL
 4) Файлдық жүйе: түбір тек оқуға
   [OK]   /visitcounter-app-1 ReadonlyRootfs
   [OK]   /visitcounter-cache-1 ReadonlyRootfs
+  [OK]   /visitcounter-grafana-1 ReadonlyRootfs
+  [OK]   /visitcounter-prometheus-1 ReadonlyRootfs
   [OK]   /visitcounter-proxy-1 ReadonlyRootfs
   [OK]   proxy: /etc-ке жазу бұғатталған
 5) Желі: тек қажетті порттар
-app: 
-cache: 
+app:
+cache:
+grafana: 127.0.0.1:3000->3000/tcp
+prometheus:
 proxy: 127.0.0.1:8088->8080/tcp
   backend internal=true
 6) Ресурстар: жады/процессор лимиттері
@@ -33,11 +41,17 @@ proxy: 127.0.0.1:8088->8080/tcp
   [OK]   лимит бар
   /visitcounter-cache-1 mem=201326592 nanoCpus=500000000
   [OK]   лимит бар
+  /visitcounter-grafana-1 mem=268435456 nanoCpus=500000000
+  [OK]   лимит бар
+  /visitcounter-prometheus-1 mem=268435456 nanoCpus=500000000
+  [OK]   лимит бар
   /visitcounter-proxy-1 mem=134217728 nanoCpus=500000000
   [OK]   лимит бар
 7) Құпиялар: образда да, env-те де жоқ
   [OK]   /visitcounter-app-1: env-те пароль жоқ
   [OK]   /visitcounter-cache-1: env-те пароль жоқ
+  [OK]   /visitcounter-grafana-1: env-те пароль жоқ
+  [OK]   /visitcounter-prometheus-1: env-те пароль жоқ
   [OK]   /visitcounter-proxy-1: env-те пароль жоқ
   [OK]   app: образда пароль жоқ
   [OK]   proxy: образда пароль жоқ
