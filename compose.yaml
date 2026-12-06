@@ -1,0 +1,88 @@
+# Жергілікті орналастыру: proxy → app → cache.
+# Іске қосу: scripts/compose-up.sh  (құпия файлын жасайды)  |  бақылану: --profile observability
+name: visitcounter
+
+x-hardening: &hardening
+  read_only: true                # түбір файлдық жүйе тек оқуға
+  cap_drop: [ALL]                # барлық capabilities тасталған
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  proxy:
+    <<: *hardening
+    build: ./proxy
+    image: visitcounter/proxy:1.0.0
+    ports:
+      - "127.0.0.1:8088:8080"    # хостқа тек осы порт жарияланады, тек localhost-қа
+    tmpfs: [/tmp]
+    networks: [frontend, backend]
+    depends_on:
+      app: { condition: service_healthy }
+    deploy:
+      resources: { limits: { cpus: "0.5", memory: 128M } }
+
+  app:
+    <<: *hardening
+    build: ./app
+    image: visitcounter/app:1.0.0
+    environment:
+      REDIS_ADDR: cache:6379
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password   # мәннің өзі емес, файлға жол
+    secrets: [redis_password]
+    networks: [backend]
+    depends_on:
+      cache: { condition: service_healthy }
+    deploy:
+      resources: { limits: { cpus: "0.5", memory: 128M } }
+
+  cache:
+    <<: *hardening
+    build: ./cache
+    image: visitcounter/cache:1.0.0
+    secrets: [redis_password]
+    volumes:
+      - redis-data:/data         # AOF сақталады
+    tmpfs: [/tmp]
+    networks: [backend]
+    deploy:
+      resources: { limits: { cpus: "0.5", memory: 192M } }
+
+  # ---- Бақылану (профиль): docker compose --profile observability up ----
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.0.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    networks: [backend]
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:11.3.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    networks: [frontend, backend]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  frontend: {}
+  backend:
+    internal: true               # сыртқы интернетке шығуы жоқ; cache тек осы желіде
+
+volumes:
+  redis-data: {}
+
+secrets:
+  redis_password:
+    file: ./secrets/redis_password.txt

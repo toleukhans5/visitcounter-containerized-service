@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: app-config, namespace: visitcounter }
+data:
+  REDIS_ADDR: "cache:6379"
+  LISTEN_ADDR: ":8080"
+# Құпия (redis_password) ConfigMap-қа жазылмайды: scripts/k8s-secret.sh Secret жасайды.

@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: app, namespace: visitcounter }
+spec:
+  replicas: 2
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector: { matchLabels: { app: app } }
+  template:
+    metadata:
+      labels: { app: app }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8080", prometheus.io/path: /metrics }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: visitcounter/app:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080, name: http }]
+          envFrom: [{ configMapRef: { name: app-config } }]
+          env:
+            - { name: REDIS_PASSWORD_FILE, value: /run/secrets/redis_password }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+          readinessProbe:            # /readyz Redis-ті тексереді: тәуелділіксіз под трафик алмайды
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          livenessProbe:             # /healthz тек процесті тексереді: Redis құласа, подтар қайта басталмайды
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - { name: secret, mountPath: /run/secrets, readOnly: true }
+      volumes:
+        - name: secret
+          secret: { secretName: redis-password, defaultMode: 0444 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: app, namespace: visitcounter }
+spec:
+  selector: { app: app }
+  ports: [{ port: 8080, targetPort: http, name: http }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: app, namespace: visitcounter }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: app }
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }

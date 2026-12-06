@@ -1,0 +1,44 @@
+1) Образ: сыни осалдықтар жоқ, қабаттарда құпия жоқ
+  [OK]   app: CRITICAL жоқ
+  [OK]   app: қабаттарда құпия жоқ
+  [OK]   proxy: CRITICAL жоқ
+  [OK]   proxy: қабаттарда құпия жоқ
+  [OK]   cache: CRITICAL жоқ
+  [OK]   cache: қабаттарда құпия жоқ
+2) Жинау: көп кезеңді, минималды база, нұсқалар бекітілген
+  app/Dockerfile: FROM саны = 2 (көп кезеңді)
+  [OK]   :latest жоқ
+visitcounter/proxy:1.0.0 28.4MB
+visitcounter/cache:1.0.0 68.4MB
+visitcounter/app:1.0.0 15.6MB
+3) Құқықтар: root емес, capabilities тасталған
+  [OK]   /visitcounter-app-1 USER=65532:65532
+  [OK]   /visitcounter-app-1 cap_drop=ALL
+  [OK]   /visitcounter-cache-1 USER=redis
+  [OK]   /visitcounter-cache-1 cap_drop=ALL
+  [OK]   /visitcounter-proxy-1 USER=10101
+  [OK]   /visitcounter-proxy-1 cap_drop=ALL
+4) Файлдық жүйе: түбір тек оқуға
+  [OK]   /visitcounter-app-1 ReadonlyRootfs
+  [OK]   /visitcounter-cache-1 ReadonlyRootfs
+  [OK]   /visitcounter-proxy-1 ReadonlyRootfs
+  [OK]   proxy: /etc-ке жазу бұғатталған
+5) Желі: тек қажетті порттар
+app: 
+cache: 
+proxy: 127.0.0.1:8088->8080/tcp
+  backend internal=true
+6) Ресурстар: жады/процессор лимиттері
+  /visitcounter-app-1 mem=134217728 nanoCpus=500000000
+  [OK]   лимит бар
+  /visitcounter-cache-1 mem=201326592 nanoCpus=500000000
+  [OK]   лимит бар
+  /visitcounter-proxy-1 mem=134217728 nanoCpus=500000000
+  [OK]   лимит бар
+7) Құпиялар: образда да, env-те де жоқ
+  [OK]   /visitcounter-app-1: env-те пароль жоқ
+  [OK]   /visitcounter-cache-1: env-те пароль жоқ
+  [OK]   /visitcounter-proxy-1: env-те пароль жоқ
+  [OK]   app: образда пароль жоқ
+  [OK]   proxy: образда пароль жоқ
+  [OK]   cache: образда пароль жоқ

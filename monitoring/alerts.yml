@@ -1,0 +1,17 @@
+groups:
+  - name: visitcounter
+    rules:
+      # Хабарлама — пайдаланушы сезетін симптомға (қателер үлесі), метриканың әр ауытқуына емес.
+      - alert: HighErrorRatio
+        expr: |
+          sum(rate(http_requests_total{path="/",status=~"5.."}[5m]))
+            / sum(rate(http_requests_total{path="/"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "Соңғы 5 минутта сұраныстардың >5 %-ы 5xx-пен аяқталды" }
+      - alert: SlowRequestsP99
+        expr: |
+          histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{path="/"}[5m]))) > 0.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { summary: "99-процентиль кешігуі 500 мс-тан жоғары" }
